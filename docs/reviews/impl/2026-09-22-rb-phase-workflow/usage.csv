@@ -1,0 +1,56 @@
+timestamp,review,round,model,effort,codex_version,head,prompt_chars,fallbacks,elapsed_s,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,verdict
+2026-09-22T14:04:08Z,2026-09-22-rb-phase-workflow task 0,1,claude-opus-5,high,claude-gate,27b2c31,0,,743,0,0,0,0,APPROVE
+2026-09-22T14:19:59Z,2026-09-22-rb-phase-workflow task 1,1,claude-opus-5,high,claude-gate,dc19d93,0,,421,0,0,0,0,APPROVE
+2026-09-22T14:34:29Z,2026-09-22-rb-phase-workflow task 2,1,claude-opus-5,high,claude-gate,d18b55d,0,,258,0,0,0,0,APPROVE
+2026-09-22T14:48:52Z,2026-09-22-rb-phase-workflow task 3,1,claude-opus-5,high,claude-gate,3003b58,0,,379,0,0,0,0,APPROVE
+2026-09-22T16:02:00Z,2026-09-22-rb-phase-workflow task 4,1,claude-opus-5,high,claude-gate,19bb139,0,,412,0,0,0,0,APPROVE
+2026-09-22T16:19:55Z,2026-09-22-rb-phase-workflow task 5,1,claude-opus-5,high,claude-gate,be875a6,0,,438,0,0,0,0,REVISE
+2026-09-22T17:09:33Z,2026-09-22-rb-phase-workflow task 5,2,claude-opus-5,high,claude-gate,6033d9e,0,,408,0,0,0,0,REVISE
+2026-09-22T17:48:51Z,2026-09-22-rb-phase-workflow task 6,1,claude-opus-5,high,claude-gate,6c977bb,0,,912,0,0,0,0,REVISE
+2026-09-22T17:58:30Z,2026-09-22-rb-phase-workflow task 6,2,claude-opus-5,high,claude-gate,24af996,0,,180,0,0,0,0,APPROVE
+2026-09-22T18:19:12Z,2026-09-22-rb-phase-workflow task 7,1,claude-opus-5,high,claude-gate,26737ac,0,,393,0,0,0,0,APPROVE
+2026-09-22T18:40:07Z,2026-09-22-rb-phase-workflow task 8,1,claude-opus-5,high,claude-gate,0b3ffdf,0,,319,0,0,0,0,APPROVE
+2026-09-22T19:21:36Z,2026-09-22-rb-phase-workflow task 10,1,claude-opus-5,high,claude-gate,f93d04a,0,,438,0,0,0,0,REVISE
+2026-09-22T20:08:01Z,2026-09-22-rb-phase-workflow task 10,2,claude-opus-5,high,claude-gate,752c851,0,,700,0,0,0,0,APPROVE
+2026-09-22T21:02:28Z,2026-09-22-rb-phase-workflow plan,1,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,915fbb9,530793,none,286,2155996,1936000,8298,4993,REVISE
+2026-09-22T21:36:14Z,2026-09-22-rb-phase-workflow plan,2,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,5feec46,61785,none,447,3269988,3068544,12117,5854,REVISE
+2026-09-22T21:45:41Z,2026-09-22-rb-phase-workflow plan,3,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,bf5cb0e,26465,none,289,1863190,1714304,7865,2223,APPROVE
+2026-09-22T22:16:28Z,2026-09-22-rb-phase-workflow task 11,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,3ef3466,173586,none,88,459413,367872,2171,318,REVISE
+2026-09-22T22:20:24Z,2026-09-22-rb-phase-workflow task 11,2,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,f68700a,181789,none,49,309110,234240,1176,62,APPROVE
+2026-09-22T22:36:47Z,2026-09-22-rb-phase-workflow task 12,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,fdcd7bd,40262,none,67,236756,182912,1835,188,REVISE
+2026-09-22T23:06:41Z,2026-09-22-rb-phase-workflow task 12,2,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,161fdde,52021,none,85,317050,263808,1526,122,APPROVE
+2026-09-22T23:29:10Z,2026-09-22-rb-phase-workflow task 13,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,8b9deab,299300,none,164,1103180,959104,3998,1505,REVISE
+2026-09-22T23:35:35Z,2026-09-22-rb-phase-workflow task 13,2,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,2ab5b13,316474,none,117,795309,685952,2904,696,REVISE
+2026-09-22T23:55:36Z,rb-phase-workflow 1.0.1 whole branch (opus gate),1,claude-opus-5-5,high,claude-agent,b4303e0,0,,1200,0,0,0,0,REVISE
+2026-09-23T00:01:34Z,2026-09-22-rb-phase-workflow diff 8dbc6cc..b4303e0,1,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,b4303e0,14560,diff by git command,802,6343132,5946240,15964,7216,REVISE
+2026-09-23T00:04:28Z,rb-phase-workflow 1.0.1 whole branch (opus verifier of Codex r1),1,claude-opus-5-5,high,claude-agent,b4303e0,0,,600,0,0,0,0,REVISE
+2026-09-23T00:30:29Z,rb-phase-workflow 1.0.1 whole branch (opus gate),2,claude-opus-5-5,high,claude-agent,2214c4d,0,,900,0,0,0,0,APPROVE
+2026-09-23T00:38:14Z,2026-09-22-rb-phase-workflow diff 8dbc6cc..2214c4d,2,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,2214c4d,95244,diff by git command,654,6306300,5932416,13253,6320,REVISE
+2026-09-23T01:09:10Z,2026-09-22-rb-phase-workflow plan,4,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,579697f,72255,none,333,2237733,2067840,9021,3091,APPROVE
+2026-09-23T01:24:26Z,2026-09-22-rb-phase-workflow task 14,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16,b1429f8,108857,none,104,388639,317696,2926,227,APPROVE
+2026-09-23T01:30:10Z,2026-09-22-rb-phase-workflow diff 3f5e0d7..ebeffa9,1,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,ebeffa9,134605,none,248,1822509,1678080,6362,2910,REVISE
+2026-09-23T01:36:12Z,2026-09-22-rb-phase-workflow diff 3f5e0d7..57403e2,2,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16,57403e2,143179,none,159,704108,599040,4596,1656,APPROVE
+2026-09-23T10:30:48Z,2026-09-22-rb-phase-workflow plan,5,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,30cf895,163210,none,334,2164435,1984768,9551,4440,REVISE
+2026-09-23T10:38:46Z,2026-09-22-rb-phase-workflow plan,6,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,6d0393f,19706,none,259,1114580,988416,7158,2385,REVISE
+2026-09-23T10:44:39Z,2026-09-22-rb-phase-workflow plan,7,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,355fa99,7538,none,238,1144092,1033344,6004,1588,APPROVE
+2026-09-23T10:51:43Z,2026-09-22-rb-phase-workflow plan,8,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,0b8683d,5236,none,352,2150250,1996288,9433,3368,APPROVE
+2026-09-23T11:14:06Z,2026-09-22-rb-phase-workflow task 15,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,466b6ac,106760,none,135,589929,515456,3177,747,REVISE
+2026-09-23T11:20:05Z,2026-09-22-rb-phase-workflow task 15,2,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,2984002,125158,none,87,468631,402560,2126,96,APPROVE
+2026-09-23T11:39:56Z,2026-09-22-rb-phase-workflow task 16,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,a7b91a1,173865,none,95,484027,397440,2564,282,APPROVE
+2026-09-23T11:50:45Z,2026-09-22-rb-phase-workflow diff 4d1f866..6702793,1,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,6702793,358247,none,184,1337648,1179648,5060,2530,APPROVE
+2026-09-23T12:22:09Z,2026-09-22-rb-phase-workflow plan,9,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,1a2d8e4,101426,none,334,2485755,2305920,8922,3643,APPROVE
+2026-09-23T13:02:25Z,2026-09-22-rb-phase-workflow task 17,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,56ba576,216799,none,85,606495,520448,1718,134,APPROVE
+2026-09-23T13:32:42Z,2026-09-22-rb-phase-workflow plan,10,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,d2189f6,70713,none,420,1433876,1298304,12053,5432,REVISE
+2026-09-23T13:40:21Z,2026-09-22-rb-phase-workflow plan,11,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,0287273,17496,none,235,1008456,901760,5992,2817,REVISE
+2026-09-23T13:46:23Z,2026-09-22-rb-phase-workflow plan,12,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,941a93b,9813,none,204,727893,634624,5448,2623,REVISE
+2026-09-23T18:12:15Z,2026-09-22-rb-phase-workflow plan,13,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,526cdc9,962796,spec by path,412,2293871,1864064,8257,4359,REVISE
+2026-09-23T18:57:00Z,2026-09-22-rb-phase-workflow plan,14,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,65ecd83,94380,none,403,3198540,3022592,10921,4846,REVISE
+2026-09-23T19:02:56Z,2026-09-22-rb-phase-workflow plan,15,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,9c89c8e,9840,none,196,735973,639872,5399,2154,APPROVE
+2026-09-23T19:10:28Z,2026-09-22-rb-phase-workflow plan,16,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,cf3bc8f,5132,none,405,1875429,1732224,11434,5555,REVISE
+2026-09-23T19:21:50Z,2026-09-22-rb-phase-workflow plan,17,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,7ff6cd2,24873,none,294,1606153,1482496,8113,3670,REVISE
+2026-09-23T19:28:01Z,2026-09-22-rb-phase-workflow plan,18,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,10cdc05,15065,none,260,1049919,952192,7079,2850,REVISE
+2026-09-23T19:34:29Z,2026-09-22-rb-phase-workflow plan,19,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,a9722ac,16584,none,257,1170511,1061632,6393,1967,APPROVE
+2026-09-23T19:57:20Z,2026-09-22-rb-phase-workflow task 18,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,401d633,328500,none,104,890926,756224,2704,664,APPROVE
+2026-09-23T20:05:34Z,2026-09-22-rb-phase-workflow task 19,1,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,4917645,111065,none,87,547944,479104,2184,151,APPROVE
+2026-09-23T20:48:10Z,2026-09-22-rb-phase-workflow diff b9276e9..9536614,1,gpt-6-astra,xhigh,codex-cli 0.155.0-alpha.16.3,9536614,248785,none,258,1954450,1804928,6959,2653,REVISE
+2026-09-23T21:03:21Z,2026-09-22-rb-phase-workflow diff b9276e9..0f29cb1,2,gpt-6-astra,high,codex-cli 0.155.0-alpha.16.3,0f29cb1,267500,none,128,1188346,1056896,3167,997,APPROVE

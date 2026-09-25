@@ -1,0 +1,44 @@
+{
+  "skill_version": "1.0.9",
+  "product": "",
+  "description": "",
+  "owner_notes": "",
+  "spec": "",
+  "plans_dir": "",
+  "reviews_dir": "",
+  "spec_reviews_dir": "",
+  "consults_dir": "",
+  "handoffs_dir": "",
+  "results": "",
+  "phase_pattern": "",
+  "verification_commands": [],
+  "suite_shape": "",
+  "python_root": "",
+  "python_allow": [],
+  "python": "",
+  "exclude": [],
+  "checks": {},
+  "text_rules": [],
+  "commit": {
+    "staging": "git add <paths> && git commit -F <msg> -- <paths>",
+    "push": true
+  },
+  "codex": {
+    "model": "gpt-6-astra",
+    "sol_model": "gpt-6-sol",
+    "effort": {
+      "spec": "high",
+      "spec_recheck": "high",
+      "plan": "high",
+      "task": "high",
+      "branch": "xhigh",
+      "implement": "medium"
+    },
+    "windows_sandbox": "unelevated",
+    "auth_accounts": 1
+  },
+  "models": {
+    "opus": "opus",
+    "sonnet": "sonnet"
+  }
+}

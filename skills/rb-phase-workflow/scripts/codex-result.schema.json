@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "session_id", "changed_paths", "unexpected_paths", "checks", "commits", "deviations", "blockers", "summary", "dispositions"],
+  "properties": {
+    "status": { "type": "string", "enum": ["ready", "blocked", "interrupted"] },
+    "session_id": { "type": "string" },
+    "changed_paths": { "type": "array", "items": { "type": "string" } },
+    "unexpected_paths": { "type": "array", "items": { "type": "object", "required": ["path", "reason"], "properties": { "path": { "type": "string" }, "reason": { "type": "string" } }, "additionalProperties": false } },
+    "checks": { "type": "array", "items": { "type": "object", "required": ["command", "exit", "passed", "failed", "skipped"], "properties": { "command": { "type": "string" }, "exit": { "type": "integer" }, "passed": { "type": "integer" }, "failed": { "type": "integer" }, "skipped": { "type": "integer" } }, "additionalProperties": false } },
+    "commits": { "type": "array", "items": { "type": "object", "required": ["subject", "paths"], "properties": { "subject": { "type": "string" }, "paths": { "type": "array", "items": { "type": "string" } } }, "additionalProperties": false } },
+    "deviations": { "type": "array", "items": { "type": "string" } },
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "summary": { "type": "string" },
+    "dispositions": { "type": "array", "items": { "type": "object", "additionalProperties": false, "properties": { "id": { "type": "string" }, "disposition": { "type": "string", "enum": ["fixed", "declined", "question"] }, "detail": { "type": "string" } }, "required": ["id", "disposition", "detail"] } }
+  }
+}

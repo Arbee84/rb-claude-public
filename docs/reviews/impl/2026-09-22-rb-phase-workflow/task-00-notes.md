@@ -1,0 +1,5 @@
+Fixed F1.1 by preserving the original config text and resolved settings in the job journal before implementation starts. Recovery locates the journal before reading the working config, retains original execution defaults and packets, and permits scoped config edits from the interrupted session or hashes saved at validation/commit. Other inputs and explicit options remain fingerprinted; unrelated config changes and post-commit drift fail closed.
+
+Added scripts/tests/codex-task-recovery.tests.ps1 and fixtures/recovery-codex.ps1 and fixtures/recovery-git.ps1 outside the task Files list to provide repeatable regression coverage requested by F1.1. These fixtures mock Codex and Git, exercise interruption with valid and invalid config edits, response publication failure after a config-changing commit, completed-response repair, and rejection of unrelated changes. No live Codex call or real commit is needed.
+
+The next task can update the config and recover using its saved original execution settings. Older journals lacking a config snapshot retain strict input matching. No other findings were addressed.

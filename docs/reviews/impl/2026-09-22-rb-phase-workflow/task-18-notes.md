@@ -1,0 +1,13 @@
+# Task 18 notes
+
+Commit 401d633. Every quoted old text matched at the point its step applied it (164 find/replace edits, applied in plan order); the two new test files, VERSION, the CHANGELOG entry (dated 2026-09-23) and README.md (reset to `v1.0.5`, then the two edits; it differs from the owner's draft only in the Codex tiers sentence) were written as the plan gives them.
+
+Deviations:
+- `skills/rb-codex-review/scripts/tests/codex-review-adhoc.tests.ps1`: the new refusal assertion matches on `$lastOutput` with its line breaks removed. The child PowerShell wraps the error record at its console width, and in this clone the wrap split the `.sha` path (`...-roun` / `d-1.sha`), so the plan's exact assertion failed. The count stays 59.
+
+Files outside the list: none.
+
+For Task 19: every verification command in the working-tree `.claude/rb-phase-workflow.json` passes (the template check, `PASS 6 sol_model checker assertions`, `PASS 17 script root assertions`, `PASS 19 review harness exit assertions`, `PASS 59 ad-hoc review assertions`, `execution mocks: 460`, `args and models mocks: 25`); `codex-task-recovery.tests.ps1` prints `PASS 48 config recovery assertions`. Step 8's greps print exactly the two `config.md` rows. `codexWriter`, `provenance(codex)` and `SOL` are in `workflows/rb-phase-execution.js`.
+
+Session acceptance:
+- Task 18 Step 9, the pinned root holds when the session is elsewhere. Build the fixture with `powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/fixture/make-fixture.ps1` and a decoy repository `C:\Users\you\AppData\Local\Temp\rb-decoy` (one committed `decoy.txt`, an empty `sub`). From the decoy, launch `rb-phase-execution` (from its 1.0.6 file) with `{"plan": "docs/plans/2026-09-22-fixture-two-notes.md", "phase": "fixture", "dryRun": true, "tasks": [1], "root": "C:/Users/you/AppData/Local/Temp/rb-fixture"}`. Expected: the log line `the launching session is in C:/Users/you/AppData/Local/Temp/rb-decoy, not in C:/Users/you/AppData/Local/Temp/rb-fixture; every agent works in C:/Users/you/AppData/Local/Temp/rb-fixture`, `stoppedAt` null, one `ran` row, and the decoy and this repository unchanged. Then `rb-review-loop` with `{"kind": "spec", "dryRun": true, "root": "C:/Users/you/AppData/Local/Temp/rb-fixture"}`: the same log line, `final` APPROVE with one DRYRUN row, and no file written (the labels now include `scout:rounds · sonnet low` between `scout:config` and `gate:r1`). Then `rb-phase-execution` with `"root": "C:/Users/you/AppData/Local/Temp/rb-decoy/sub"`: only `scout:config` runs, and `stoppedAt` names `git -C names C:/Users/you/AppData/Local/Temp/rb-decoy`.

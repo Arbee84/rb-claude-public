@@ -1,0 +1,3 @@
+| Id | Disposition | Detail |
+| --- | --- | --- |
+| F16.2 | fixed | Task 19's Codex runner now hashes with `git -C "${ROOT}" hash-object --no-filters -- <path>` in step 2's snapshot, and step 5 says the comparison uses the same `--no-filters` and `ls-files --stage` commands, so an LF to CRLF rewrite of an untracked file fails the job. The design paragraph explains why (`.gitattributes` `text=auto eol=lf` makes a filtered hash read LF and CRLF as the same). Step 1's test now requires `hash-object --no-filters -- <path>`, forbids the filtered `hash-object -- <path>`, and requires step 5's same-commands clause. |

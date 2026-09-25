@@ -1,0 +1,54 @@
+{
+  "skill_version": "1.0.9",
+  "product": "rb-claude",
+  "description": "the owner's Claude Code skills and workflows: markdown skills, Windows PowerShell 5.1 scripts, Claude Code workflow scripts in JavaScript, no application code",
+  "owner_notes": "docs/notes.md",
+  "spec": "skills/rb-phase-workflow/DESIGN.md",
+  "plans_dir": "docs/plans",
+  "reviews_dir": "docs/reviews/impl",
+  "spec_reviews_dir": "docs/reviews/spec",
+  "consults_dir": "docs/consults",
+  "handoffs_dir": "docs/handoffs",
+  "results": "docs/results-{N}.md",
+  "phase_pattern": "phase-{N}",
+  "verification_commands": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/check-config.ps1 -Config skills/rb-phase-workflow/tests/nwr.config.json",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/check-config.ps1 -Config skills/rb-phase-workflow/tests/legacy-1.0.3.config.json",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/check-config.ps1 -Config skills/rb-phase-workflow/templates/config.json -Template",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/check-config-sol-model.ps1",
+    "node skills/rb-phase-workflow/tests/check-workflow.js workflows/rb-review-loop.js",
+    "node skills/rb-phase-workflow/tests/check-review-loop-records.js",
+    "node skills/rb-phase-workflow/tests/check-workflow.js workflows/rb-phase-execution.js",
+    "node skills/rb-phase-workflow/tests/check-execution.js",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/tests/check-brainstorming-copy.ps1",
+    "node skills/rb-phase-workflow/tests/check-subject.js workflows/rb-phase-execution.js",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/codex-task-behavior.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/codex-review-exit.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/codex-account.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/script-root.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/trail.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-phase-workflow/scripts/tests/migrate-config.tests.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File skills/rb-codex-review/scripts/tests/codex-review-adhoc.tests.ps1"
+  ],
+  "suite_shape": "Every command exits 0; each config check prints complete followed by its path, each workflow checker prints parsed followed by its path, and the review-loop checker prints record mocks: N passed, 0 failed, 0 skipped, dry-run mocks: N passed, 0 failed, 0 skipped and args and models mocks: N passed, 0 failed, 0 skipped. The execution checker prints execution mocks: N passed, 0 failed, 0 skipped. The brainstorming copy check prints identical: 8 files. The subject checker prints subjectOf: 10 cases pass and ran carries fullTitle. The runner behavior tests print PASS 35 runner behavior assertions. The review harness exit tests print PASS 30 review harness exit assertions. The account helper tests print PASS for -List, -Use, the refused switches and -Other, then PASS 19 codex-account assertions. The script root tests print PASS for codex-review.ps1 -Root, profile-check.ps1 -Root and codex-task.ps1 -Root, then PASS 17 script root assertions; the trail test prints PASS 18 trail assertions. The config migration tests print PASS for the None Will Rise fixture, the owner's choice, the legacy 1.0.3 fixture, a 1.0.0 config, the refusals, -Root and the migrations.json steps, then PASS 47 migrate-config assertions. The sol_model checker tests print PASS codex.sol_model absent or a model name passes; empty, blank or not a string fails, then PASS 6 sol_model checker assertions. The ad-hoc review tests print PASS for each of the diff, commit, uncommitted, plan and task modes, PASS for each of the failed, silent, verdictless, APPROVE and REVISE live runs and for the refused recorded round, PASS for the second rounds and for -OutDir, then PASS 59 ad-hoc review assertions.",
+  "python_root": "tools",
+  "python_allow": [],
+  "python": "python",
+  "exclude": [],
+  "checks": {},
+  "text_rules": [
+    "LF line endings in every committed file.",
+    "Windows PowerShell 5.1 syntax in every .ps1 file."
+  ],
+  "commit": {
+    "staging": "git add <paths> && git commit -F <msg> -- <paths>"
+  },
+  "codex": {
+    "model": "gpt-6-astra",
+    "sol_model": "gpt-6-sol",
+    "effort": { "spec": "high", "spec_recheck": "high", "plan": "high", "task": "high", "branch": "xhigh", "implement": "medium" },
+    "windows_sandbox": "unelevated",
+    "auth_accounts": 1
+  },
+  "models": {}
+}

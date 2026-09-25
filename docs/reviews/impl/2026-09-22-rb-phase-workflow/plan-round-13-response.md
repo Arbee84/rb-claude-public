@@ -1,0 +1,6 @@
+# Response: 2026-09-22-rb-phase-workflow plan round 13
+
+| Id | Disposition | Detail |
+|---|---|---|
+| F1.1 | fixed | Task 18 Step 5 anchors `codex-review.ps1`'s `-Plan` and `-Spec` to an explicit `-Root` through a new `Resolve-Document`: a relative path is read only under the root and, when missing there, the script exits 1 with "no spec at" or "no plan at"; an absolute path is used as given; without `-Root` the old fallback stays. The header comment, `scripts/README.md` (Step 6) and the Shared interfaces say so. Step 1(d)'s `script-root.tests.ps1` gains three decoy cases: a relative spec and a relative plan that exist only in the caller's folder are refused, an absolute spec there is reviewed (14 to 17 assertions). `codex-task.ps1` (`Full-Path`) and `profile-check.ps1` have no such fallback. |
+| F1.2 | fixed | Step 1(f) creates `tests/check-config-sol-model.ps1`: the checker on the NWR fixture passes without `sol_model` and with a model name, and must exit 1 with the diagnostic for an empty string, a blank string, a number and a list (6 assertions). Step 2 lists it failing on the 1.0.5 checker; Step 7 adds it to `verification_commands` and `suite_shape`; Steps 8 and 10, Task 19 Step 6 and the Self-review carry the new counts. |

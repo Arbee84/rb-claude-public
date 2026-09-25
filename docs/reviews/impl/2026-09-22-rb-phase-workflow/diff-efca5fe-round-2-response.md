@@ -1,0 +1,7 @@
+# Response: diff efca5fe..9bc0921 round 2
+
+| Id | Location | Disposition | Detail |
+|---|---|---|---|
+| R2.1 | skills/rb-phase-workflow/scripts/trail.ps1:45 | fixed | The `git show` of the committed `progress.md` runs under `$ErrorActionPreference = "Continue"` and restores "Stop" after it, so a plan that has not run prints "(not committed)" and the report still ends with NEXT. `trail.tests.ps1` adds a committed plan with no progress file (3 assertions, 18 in all); against the previous `trail.ps1` it fails with "trail.ps1 exited 1 on a plan without a committed progress.md". |
+| R2.2 | skills/rb-phase-workflow/SKILL.md:16 | fixed | The rule now covers only the chosen step's own actions: entry steps 1 and 2 come before the announcement and keep theirs (the config check, its repair questions and writes, the migration and its commit, the trail read), and with no config the line is "Next step: first-time setup", written before setup's first check. |
+| R2.3 | docs/reviews/impl/2026-09-22-rb-phase-workflow/task-11-acceptance.md:46 | resolved by the owner | Owner decision 2026-09-24: the binding record of the routing is the closing block's `Completed:` line, which now starts with the step taken and the reason from the trail (SKILL.md, DESIGN.md); the early "Next step:" line stays requested. The acceptance file records the three Fable 5.1 runs as they happened and closes Task 11 under that promise. |

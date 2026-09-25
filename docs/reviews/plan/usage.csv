@@ -1,0 +1,7 @@
+timestamp,review,round,model,effort,codex_version,head,prompt_chars,fallbacks,elapsed_s,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,verdict
+2026-09-22T10:27:26Z,plan 2026-09-22-rb-phase-workflow,1,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,36688a4,310419,none,478,0,0,0,0,REVISE
+2026-09-22T11:12:45Z,plan 2026-09-22-rb-phase-workflow,2,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,c973cb6,460787,none,650,0,0,0,0,REVISE
+2026-09-22T11:49:32Z,plan 2026-09-22-rb-phase-workflow,3,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,4d60788,448316,none,496,0,0,0,0,REVISE
+2026-09-22T12:22:03Z,plan 2026-09-22-rb-phase-workflow,4,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,49cb73b,448138,none,513,0,0,0,0,REVISE
+2026-09-22T12:54:23Z,plan 2026-09-22-rb-phase-workflow,5,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,30d4536,577906,none,235,0,0,0,0,REVISE
+2026-09-22T13:08:41Z,plan 2026-09-22-rb-phase-workflow,6,gpt-6-astra,xhigh,codex-cli 0.154.0-alpha.6.1,303a2fd,455919,none,123,0,0,0,0,APPROVE
