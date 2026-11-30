@@ -1,8 +1,7 @@
-# Independent review by OpenAI Codex (the user's ChatGPT login) through `codex exec`, with explicit
+﻿# Independent review by OpenAI Codex (the user's ChatGPT login) through `codex exec`, with explicit
 # model and reasoning effort, a read-only sandbox, and a markdown review ending in APPROVE or REVISE.
-# The ad-hoc entry of /rb-codex-review: it needs no .claude/rb-phase-workflow.json and no plan, so it
-# works in any git repository. A repository on the phase loop reviews its plan, tasks, spec and branch
-# with the shared harness, rb-phase-workflow/scripts/codex-review.ps1, instead.
+# The one review script of /rb-codex-review and of rb-workflow: it needs no config and no plan, so it works
+# in any git repository.
 #
 # Modes:
 #   diff        -Base <ref> [-Head <ref>]            review the commits in Base..Head
@@ -17,8 +16,9 @@
 # A round whose .sha exists is recorded: a live run of it exits 1 before Codex reviews (1.0.6).
 #
 # Effort defaults: plan mode xhigh; round 1 of any code review high; round 2 and later medium.
-# Exit codes: 0 APPROVE (or dry run), 3 REVISE, 1 usage error, 2 codex not found, 4 the review did not
-# complete (Codex failed, wrote nothing, or wrote no verdict line).
+# Exit codes: 0 APPROVE (or dry run), 3 REVISE, 1 usage error, 2 no Codex CLI here runs the model
+# (none found, or none lists it), 4 the review did not complete (Codex failed, wrote nothing, or wrote
+# no verdict line).
 param(
     [ValidateSet("diff", "commit", "uncommitted", "plan", "task")] [string] $Mode = "diff",
     [string] $Plan = "",
@@ -29,12 +29,15 @@ param(
     [string] $Spec = "",
     [string[]] $Context = @(),
     [int] $Round = 1,
-    [string] $Model = "gpt-6-astra",
-    [ValidateSet("", "low", "medium", "high", "xhigh")] [string] $Effort = "",
+    [string] $Model = "gpt-6.2-astra",
+    [ValidateSet("", "low", "medium", "high", "xhigh", "max")] [string] $Effort = "",
     [string] $OutDir = "",
     # Since Codex CLI 0.152 the read-only sandbox on Windows rejects every command unless a Windows
     # sandbox mode is named; passed explicitly so a review can read the repository.
     [ValidateSet("unelevated", "elevated")] [string] $WindowsSandbox = "unelevated",
+    # A later round of a code review that only checks the fixes of the round before (rb-workflow, 2026-11-22).
+    # It needs that round's response file and has no effect in round 1 or in plan mode.
+    [switch] $FixesOnly,
     [switch] $DryRun
 )
 $ErrorActionPreference = "Stop"
@@ -60,17 +63,14 @@ if ($Effort -eq "") {
     else { $Effort = "high" }
 }
 
-# Locate codex: PATH first, then the newest binary shipped with the Codex VS Code extension.
+# Locate codex (the resolver codex-cli.ps1 beside this script): the first CLI, PATH
+# first, whose own model catalog lists this model and effort. codex-cli.ps1 prints the path, or why
+# none can run it, which is exit 2. A dry run calls nothing.
 $Codex = $null
-$OnPath = Get-Command codex -ErrorAction SilentlyContinue
-if ($OnPath) { $Codex = $OnPath.Source }
-if (-not $Codex) {
-    $Candidates = Get-ChildItem "$env:USERPROFILE\.vscode\extensions\openai.chatgpt-*\bin\windows-x86_64\codex.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
-    if ($Candidates) { $Codex = $Candidates[0].FullName }
-}
-if (-not $Codex -and -not $DryRun) {
-    Write-Error "codex.exe not found on PATH or in the Codex VS Code extension. Install Codex CLI (npm install -g @openai/codex) and run 'codex login'." -ErrorAction Continue
-    exit 2
+if (-not $DryRun) {
+    $CodexCli = [string] (& (Join-Path $PSScriptRoot "codex-cli.ps1") -Model $Model -Effort $Effort)
+    if ($LASTEXITCODE -ne 0) { Write-Error $CodexCli -ErrorAction Continue; exit 2 }
+    $Codex = $CodexCli
 }
 # Windows PowerShell 5.1 turns redirected native stderr into an ErrorRecord, and "Stop" makes it fatal.
 # Inside the Codex sandbox `codex --version` warns on stderr about stale arg0 temp folders; not a failure.
@@ -121,6 +121,8 @@ if (-not $DryRun -and (Test-Path -LiteralPath $ShaFile)) { Write-Error "round $R
 $PrevReview = Join-Path $OutDir "$Stem-round-$($Round - 1).md"
 $PrevResponse = Join-Path $OutDir "$Stem-round-$($Round - 1)-response.md"
 
+$CheckFixes = $FixesOnly -and $Round -gt 1 -and $Mode -ne "plan"
+if ($CheckFixes -and -not (Test-Path $PrevResponse)) { Write-Error "-FixesOnly needs the response to round $($Round - 1): $PrevResponse" -ErrorAction Continue; exit 1 }
 $Previous = ""
 if ($Round -gt 1) {
     if (Test-Path $PrevReview) { $Previous += "`n## Your previous review`n`n" + (Get-Content $PrevReview -Raw) }
@@ -139,6 +141,7 @@ if ($Round -gt 1) {
 $DispositionSection = ""
 if ($Round -gt 1) {
     $DispositionSection = "`n## Disposition of previous findings`nFor each finding from your previous review: resolved, unresolved, or withdrawn, with one line of reasoning. Take the implementer's responses seriously; withdraw a finding when their reasoning is correct."
+    if ($CheckFixes) { $DispositionSection = "`n## Disposition of the fixed findings`nFor each finding of your previous review that the response marks as fixed: resolved (its reported failure no longer happens) or unresolved (that same failure still happens), with one line of reasoning. Other cases go in the findings table as new rows. Give no disposition for the other findings." }
 }
 
 # Optional context documents (spec, constraints, conventions) embedded verbatim.
@@ -216,10 +219,12 @@ $(Limit (Get-Content $PlanPath -Raw))
         }
         default       { $Stat = (git -C $Root diff "$Base..$Head" --stat --no-color) -join "`n"; $Diff = (git -C $Root diff "$Base..$Head" --no-color) -join "`n" }
     }
+    $Job = "Review the change below. Judge, in this order: correctness against the task text or the change's evident intent; violations of stated constraints; test adequacy (do the tests prove the behavior, or only that code runs, and could they pass against a wrong implementation); anything that will break later. Verify claims against the diff. If the diff is truncated or you need context, read files in the repository; you have read-only access."
+    if ($CheckFixes) { $Job = "This round checks fixes; it is not a new review. For each finding of your previous review that the response marks as fixed, inspect the change and report whether it fixes the reported failure, and whether the fix itself breaks something. A finding is resolved when its reported failure no longer happens, and unresolved only when that same failure still happens. A different case the fix leaves failing, or something the fix breaks, is a new row in the findings table that begins 'New, near finding N:' or 'New, caused by the fix of N:'; it is not an unresolved disposition. Limit your findings and your verdict to those checks: report nothing new about code the fixes did not touch, and leave alone every finding the response lists or refutes; those go to the owner with the implementer's reason. The whole change is below for context; the fixes are under 'Changes since your previous review'. You have read-only access to the repository." }
     $Body = @"
 # Your job in this review
 
-Review the change below. Judge, in this order: correctness against the task text or the change's evident intent; violations of stated constraints; test adequacy (do the tests prove the behavior, or only that code runs, and could they pass against a wrong implementation); anything that will break later. Verify claims against the diff. If the diff is truncated or you need context, read files in the repository; you have read-only access.
+$Job
 $Constraints
 $TaskText
 $ContextText

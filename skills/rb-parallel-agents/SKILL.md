@@ -25,7 +25,7 @@ only a quick stash" has destroyed hours of a sibling agent's work.
 - Stage by explicit path only: `git add path/to/file`. Commit only when the user asked.
 - Never commit, delete, or "tidy" untracked or modified files you did not create. Assume they belong to another agent.
 - Before touching any file: `git status --short`. A file already modified by someone else is off limits. If your task needs it, stop and tell the user which file and why.
-- Do not switch branches. If you need isolation, use a worktree (see `superpowers:using-git-worktrees`), never `checkout`.
+- Do not switch branches. If you need isolation, create a worktree on a new branch (`git worktree add <dir> -b <branch>`) and work only inside it, never `checkout`.
 - Regenerated/shared artifacts (lockfiles, generated DB types, snapshots, formatting sweeps) only if the task requires them and nobody else has them modified.
 
 **Processes and ports:**

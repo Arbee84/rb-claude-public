@@ -1,5 +1,5 @@
 # Windows PowerShell 5.1. The ad-hoc review script of /rb-codex-review works in a repository that is not
-# on the phase loop: in a throwaway git repository in TEMP with no .claude/rb-phase-workflow.json, each
+# on the phase loop: in a throwaway git repository in TEMP with no config file of any kind, each
 # mode (a range, a commit, uncommitted changes, a document, a plan task) runs with -DryRun, exits 0,
 # names its mode and its default model and effort, calls no codex (a fake first on PATH logs any call)
 # and writes nothing into the repository. Then diff mode runs for real against the fake, whose behavior
@@ -9,6 +9,8 @@
 # A second live run of a recorded round exits 1 before codex, and its dry run still builds (1.0.6).
 # Nothing outside TEMP is written, and the real Codex CLI is never called.
 $ErrorActionPreference = 'Stop'
+# A fake codex stands in: codex-cli.ps1's proxy check (1.0.17) must not ask the real endpoint.
+$env:RB_CODEX_PROXY_CHECK_URL = 'off'
 $utf8 = New-Object Text.UTF8Encoding($false)
 $target = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\codex-review.ps1'))
 $count = 0
@@ -38,6 +40,10 @@ function Run([string[]] $ScriptArgs, [switch] $Live) {
     finally { Pop-Location }
     $script:code = $LASTEXITCODE
     $script:lastOutput = ($output | ForEach-Object { [string] $_ }) -join [char]10
+    # The child's error record wraps at its console width, and a long checkout path (a git worktree)
+    # moves the break into the message itself: the Write-Error checks read the text with every run of
+    # whitespace made one space.
+    $script:flatOutput = $script:lastOutput -replace '\s+', ' '
 }
 function Get-ExecCount([string] $Mode) {
     if (-not (Test-Path -LiteralPath $calls)) { return 0 }
@@ -109,7 +115,7 @@ try {
         Assert ($code -eq 0) ("{0} mode must exit 0 without a config: {1} {2}" -f $case.Mode, $code, $lastOutput)
         Assert ($lastOutput.Contains(('mode {0},' -f $case.Mode))) ("{0} mode must name its mode: {1}" -f $case.Mode, $lastOutput)
         Assert ($lastOutput.Contains($case.Subject)) ("{0} mode must name its subject '{1}': {2}" -f $case.Mode, $case.Subject, $lastOutput)
-        Assert ($lastOutput.Contains(('model gpt-6-astra, effort {0},' -f $case.Effort))) ("{0} mode must default to gpt-6-astra at {1}: {2}" -f $case.Mode, $case.Effort, $lastOutput)
+        Assert ($lastOutput.Contains(('model gpt-6.2-astra, effort {0},' -f $case.Effort))) ("{0} mode must default to gpt-6.2-astra at {1}: {2}" -f $case.Mode, $case.Effort, $lastOutput)
         Write-Output ('PASS {0} mode dry run without a config' -f $case.Mode)
     }
     Assert (-not (Test-Path -LiteralPath $calls)) ('a dry run must not call codex: ' + ((Get-Content -LiteralPath $calls -ErrorAction SilentlyContinue) -join '; '))
@@ -130,7 +136,7 @@ try {
     Run $diffArgs -Live
     Assert ((Get-ExecCount 'fail-approve') -eq 1) ('the failing exec must reach the fake: ' + $lastOutput)
     Assert (-not $lastOutput.Contains('fake-codex.ps1')) "the fake itself must not error: $lastOutput"
-    Assert ($code -eq 4 -and $lastOutput.Contains('codex exited with 1')) "a failed codex must exit 4 even after writing APPROVE: $code $lastOutput"
+    Assert ($code -eq 4 -and $flatOutput.Contains('codex exited with 1')) "a failed codex must exit 4 even after writing APPROVE: $code $lastOutput"
     Assert (-not (Test-Path -LiteralPath $sha)) 'a failed codex must record no .sha even after writing APPROVE'
     Write-Output 'PASS a failed codex exits 4 and records no .sha despite its APPROVE'
 
@@ -141,7 +147,7 @@ try {
     $env:RB_FAKE_CODEX_MODE = 'silent'
     Run $diffArgs -Live
     Assert ((Get-ExecCount 'silent') -eq 1) ('the silent exec must reach the fake: ' + $lastOutput)
-    Assert ($code -eq 4 -and $lastOutput.Contains('no review written')) "a silent codex must exit 4 despite a stale APPROVE: $code $lastOutput"
+    Assert ($code -eq 4 -and $flatOutput.Contains('no review written')) "a silent codex must exit 4 despite a stale APPROVE: $code $lastOutput"
     Assert (-not (Test-Path -LiteralPath $review)) 'the stale APPROVE must be removed before codex runs'
     Assert (-not (Test-Path -LiteralPath $sha)) 'a silent codex must publish no .sha'
     Write-Output 'PASS a silent codex exits 4 without reusing a stale APPROVE'
@@ -150,7 +156,7 @@ try {
     $env:RB_FAKE_CODEX_MODE = 'no-verdict'
     Run $diffArgs -Live
     Assert ((Get-ExecCount 'no-verdict') -eq 1) ('the verdictless exec must reach the fake: ' + $lastOutput)
-    Assert ($code -eq 4 -and $lastOutput.Contains('verdict line not found')) "a review without a verdict must exit 4: $code $lastOutput"
+    Assert ($code -eq 4 -and $flatOutput.Contains('verdict line not found')) "a review without a verdict must exit 4: $code $lastOutput"
     Assert (-not (Test-Path -LiteralPath $sha)) 'a review without a verdict must record no .sha'
     Write-Output 'PASS a review without a verdict exits 4 and records no .sha'
 

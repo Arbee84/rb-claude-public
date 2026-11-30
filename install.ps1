@@ -4,7 +4,8 @@
 # -Check lists what is linked, missing or in the way and changes nothing.
 #
 # Each skill folder becomes a directory junction at ~/.claude/skills/<name>, and ~/.claude/workflows
-# becomes a junction to this repository's workflows folder. Junctions need no administrator rights.
+# and ~/.claude/agents become junctions to this repository's workflows and agents folders. Junctions
+# need no administrator rights.
 # A real folder in the way is never replaced: move its contents into the repository first.
 param([switch] $Check)
 $ErrorActionPreference = "Stop"
@@ -34,6 +35,7 @@ Get-ChildItem -LiteralPath (Join-Path $Repo "skills") -Directory | ForEach-Objec
     Link-Dir (Join-Path $Claude ("skills\" + $_.Name)) $_.FullName
 }
 Link-Dir (Join-Path $Claude "workflows") (Join-Path $Repo "workflows")
+Link-Dir (Join-Path $Claude "agents") (Join-Path $Repo "agents")
 
 # Keep this machine on the latest skills: a SessionStart hook in ~/.claude/settings.json pulls this
 # repository (fast-forward only, errors ignored) at the start of every Claude Code session. Merged

@@ -1,0 +1,40 @@
+{
+  "note": "One line per step of rb-workflow: which model does it, at which effort. Edit here; nothing else holds a copy. A project's own .claude/rb-workflow-models.json wins line by line. Claude models: haiku, sonnet, opus, fable. Efforts: low, medium, high, xhigh, max. A review step has a codex side and a claude side; the claude side is used while Codex is off.",
+  "steps": {
+    "session": { "claude": { "model": "opus", "effort": "high" } },
+    "build": { "claude": { "model": "pick", "effort": "pick", "floor": "opus medium" } },
+    "fix": { "claude": { "model": "opus", "effort": "medium" } },
+    "runner": { "claude": { "model": "sonnet", "effort": "low" } },
+    "plan_review": {
+      "codex": { "model": "gpt-6.2-astra", "effort": "high" },
+      "claude": { "model": "opus", "effort": "high" }
+    },
+    "task_review": {
+      "codex": { "model": "gpt-6.2-astra", "effort": "high" },
+      "claude": { "model": "opus", "effort": "high" }
+    },
+    "task_review_recheck": {
+      "codex": { "model": "gpt-6.2-astra", "effort": "medium" },
+      "claude": { "model": "opus", "effort": "medium" }
+    },
+    "branch_review": {
+      "codex": { "model": "gpt-6.2-astra", "effort": "max" },
+      "claude": { "model": "fable", "effort": "high" }
+    },
+    "branch_review_recheck": {
+      "codex": { "model": "gpt-6.2-astra", "effort": "high" },
+      "claude": { "model": "opus", "effort": "high" }
+    }
+  },
+  "what_each_step_is": {
+    "session": "the session that runs the job and, in a Small job, may build it. A session cannot change its own model: when it runs on another one than this line names, it says so before it builds, and the owner switches with /model or lets it be",
+    "build": "builds one task. pick: the session chooses per task with the rules of rb-subagent-modelpicker, never below the floor",
+    "fix": "checks the findings of a review, fixes the real ones, writes the response",
+    "runner": "only runs a command (the Codex review script, the project's checks) and reports what it printed",
+    "plan_review": "Large jobs: one review of the task list before building",
+    "task_review": "round 1 of the review of one task (a Small job: of the whole change)",
+    "task_review_recheck": "round 2: the look at the fixes of a task",
+    "branch_review": "round 1 of the review of the whole branch",
+    "branch_review_recheck": "round 2: the look at the fixes of the whole branch"
+  }
+}

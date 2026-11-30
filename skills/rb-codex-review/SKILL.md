@@ -1,30 +1,25 @@
 ---
 name: rb-codex-review
-description: Use when the user asks for a Codex, GPT, or Astra review of a diff, commit, uncommitted changes, or a plan or spec document, when a plan's execution protocol calls for the Codex gate, or when a second independent model should check work before it counts as done.
+description: Use when the user asks for a Codex, GPT, or Astra review of a diff, commit, uncommitted changes, or a plan or spec document, when a job's steps call for the Codex review, or when a second independent model should check work before it counts as done.
 ---
 
 # Codex Review
 
 ## Overview
 
-Runs OpenAI Codex, logged in with the user's ChatGPT account, as an independent reviewer through `codex exec` in a read-only sandbox, with explicit model and reasoning effort, and writes a markdown review ending in an APPROVE or REVISE verdict. Codex is a reviewer you argue with in writing, not an oracle: every finding is verified before it is acted on, and disagreements are recorded.
+Runs OpenAI Codex, logged in with the user's ChatGPT account, as an independent reviewer through `codex exec` in a read-only sandbox, with explicit model and reasoning effort, and writes a markdown review ending in an APPROVE or REVISE verdict. Codex is a reviewer you argue with in writing, not an oracle: every finding is verified before it is acted on.
 
 ## When to use
 
 - The user says `/rb-codex-review`, or asks Codex, GPT, or Astra to review something.
-- A plan says a task is done only after the Codex gate.
+- A job of rb-workflow reaches a review step (that skill names the exact command).
 - Before accepting a plan, spec, or architecture document written in this session.
 
 Do not use for reviewing prose the user wrote for other people, or when the user wants Claude's own review only.
 
 ## Quick reference
 
-Two scripts, both run with `powershell -NoProfile -ExecutionPolicy Bypass -File` from inside the repository. Pick by what is reviewed:
-
-- **Ad-hoc reviews, any repository** (a range, a commit, uncommitted changes, a plan or spec document): `%USERPROFILE%\.claude\skills\rb-codex-review\scripts\codex-review.ps1`. It needs no config and no plan.
-- **Phase-loop reviews** (a plan task, a plan, a spec, the whole branch against its plan) in a repository that has `.claude/rb-phase-workflow.json`: the shared harness `%USERPROFILE%\.claude\skills\rb-phase-workflow\scripts\codex-review.ps1`, the one the loop itself uses. It reads that config (or `-Config <path>`) and exits 2 without one. Without the config, review a plan task with the ad-hoc script's `-Mode task` and a plan with its `-Mode plan`.
-
-Ad-hoc script:
+One script, run with `powershell -NoProfile -ExecutionPolicy Bypass -File` from inside the repository: `%USERPROFILE%\.claude\skills\rb-codex-review\scripts\codex-review.ps1`. It needs no config and works in any git repository.
 
 | Want | Command |
 |---|---|
@@ -32,50 +27,41 @@ Ad-hoc script:
 | Review one commit | `-Mode commit -Commit <sha>` |
 | Review the working tree (staged, unstaged, untracked) | `-Mode uncommitted` |
 | Review a plan or spec document, against a spec if given | `-Mode plan -Plan <file> [-Spec <file>]` |
-| Review one plan task's diff (no config) | `-Mode task -Plan <file> -Task <n> -Base <ref>` |
-| Extra documents Codex must see | `-Context <file> [-Context <file>]` |
-| Second and later rounds with responses | `-Round N` (reads the previous review and `*-response.md` beside it) |
+| Review one task's diff against its text | `-Mode task -Plan <file> -Task <n> -Base <ref>` (the file holds the task under a heading `### Task <n>:`) |
+| An extra document Codex must see | `-Context <file>` |
+| Round 2 of a code review: check the fixes | `-Round 2 -FixesOnly` (reads round 1's review and its `-response.md`, which must exist; Codex checks only the fixes) |
 | Build the prompt without running a review | `-DryRun` (prints mode, model, effort and prompt size; needs no Codex) |
 | Where reviews land | `docs/reviews/codex/` by default; `-OutDir` to change (a missing folder is created) |
 
-A review keeps its file stem across rounds: `diff-<base>`, `commit-<sha>`, `uncommitted-<HEAD>`, `<plan>-plan`, `<plan>-task-NN`. So a later round passes round 1's `-Base` or `-Commit` as a sha (a relative ref such as `HEAD~1` names another commit once a fix is committed), and the fixes of an uncommitted review stay uncommitted until its last round. A round whose `.sha` is already in the output folder is recorded: both scripts refuse to run it again (exit 1, naming the file; 1.0.6), so run the next `-Round`, or delete that round's review and `.sha` to repeat it; `-DryRun` still builds it.
+A review keeps its file stem across rounds: `diff-<base>`, `commit-<sha>`, `uncommitted-<HEAD>`, `<plan>-plan`, `<plan>-task-NN`. So a later round passes round 1's `-Base` or `-Commit` as a sha (a relative ref such as `HEAD~1` names another commit once a fix is committed), and the fixes of an uncommitted review stay uncommitted until its last round. A round whose `.sha` is already in the output folder is recorded: the script refuses to run it again (exit 1, naming the file), so run the next `-Round`, or delete that round's review and `.sha` to repeat it; `-DryRun` still builds it.
 
-Shared harness (phase loop, config required):
+Exit codes: 0 APPROVE (or dry run), 3 REVISE, 1 usage error, 2 no Codex CLI on the machine runs the model (none found, or none lists it in its own catalog: the one error line names each CLI checked and what to install), or a proxy page stands in front of Codex (see below), 4 the review did not complete or has no verdict line. A Codex that is not logged in fails here: run `codex login`. So does a Codex that is out of usage: logging in again does not help, so in a job of rb-workflow follow its Codex switch (a Claude reviewer takes over), and in a review on its own tell the owner the limit is reached.
 
-| Want | Command |
-|---|---|
-| Review one plan task's diff | `-Plan <file> -Task <n> -Base <ref>` |
-| Review a plan against the spec | `-Plan <file> [-Spec <file>]` |
-| Review a spec as a design document | `-SpecReview [-Spec <file>]` |
-| Review the whole branch | `-Plan <file> -Base <ref> [-Head HEAD]` |
-| Second and later rounds with responses | `-Round N` |
-| Exclude paths from the reviewed diff | `-Exclude <pathspecs>` (comma-separated) |
-| Build the prompt without running a review | `-DryRun` (prints prompt size and fallbacks) |
-| Where reviews land | `reviews_dir/<plan slug>` for task, plan, and whole-branch reviews; `spec_reviews_dir` for spec reviews, from the config |
-
-Exit codes, both scripts: 0 APPROVE (or dry run), 3 REVISE, 1 usage error, 2 Codex not found (the shared harness also for a missing config or key), 4 the review did not complete or has no verdict line (a Codex that is not logged in fails here; run `codex login`), and for the shared harness 5 when Codex's usage limit is reached on every stored login (it switched with `codex-account.ps1 -Other` and retried once first).
+**Behind a proxy page.** An exit-2 line beginning `Codex is behind a proxy page at` means a corporate proxy answers Codex's endpoint with a caution page that a CLI cannot accept, and nothing has been opened yet. Before anything opens, ask the owner with `AskUserQuestion`: a proxy page is in front of Codex; yes opens it in their browser, and Codex starts as soon as they accept it there (within 100 seconds); the acceptance may last only minutes, so a long run can still be cut short. Options: "Open the page and run (Recommended)", "Already approved" and "Skip Codex this time". On "Already approved" the owner opened the page themselves: run the same command again with nothing set, and when it still prints the proxy line, ask once more. On a yes, run the same command again with `$env:RB_CODEX_PROXY_OPEN = '1'` set in the same PowerShell call. Never set it without asking, and ask every time the line appears: an earlier yes, in this session or another, never carries over, and a subagent or a workflow agent never sets it at all. A line beginning `Codex is blocked by a proxy page at` means the page was opened and not accepted in time: ask again the same way. Where no proxy stands in front of Codex, none of this happens.
 
 ## Model and effort
 
-Ad-hoc script: model gpt-6-astra; effort xhigh for a plan or spec document, high for round 1 of any code review, medium for round 2 and later. Shared harness: the model and the effort per mode come from the config's `codex` block. In both, `-Model` and `-Effort` override for one call.
+Model gpt-6.2-astra; effort xhigh for a plan or spec document, high for round 1 of any code review, medium for round 2. `-Model` and `-Effort` override for one call; a job of rb-workflow passes both from its `models.json`.
 
-Plan reviews at xhigh take five to ten minutes; run them in the background. Every round re-reads the full material (Codex has no memory between calls), and from round 2 both scripts also include the diff since the previous round's commit so Codex knows where the changes are.
+A review at high effort takes about four minutes, at max up to fifteen; run it in the background. Every round re-reads the full material (Codex has no memory between calls), and round 2 also includes the diff since the previous round's commit so Codex knows where the changes are.
 
 ## Protocol
 
 1. Run the review. Read the whole file, not only the verdict.
-2. Verify each finding against the code or document before acting. **REQUIRED SUB-SKILL:** superpowers:receiving-code-review. Codex is usually right and occasionally wrong about context it did not have; both happen.
-3. Fix accepted P1 and P2 findings, rerun the tests, commit.
-4. Write `<review stem>-response.md` next to the review: one line per finding, saying fixed (with commit), declined (with reason), or a question.
-5. Run again with the next `-Round`. Codex sees its review and the response and marks each finding resolved, unresolved, or withdrawn.
-6. Plan reviews continue until APPROVE. Task and code reviews during execution stop after round 2; unresolved items go to `open-disagreements.md` in the same folder so work is never blocked on a disagreement. P3 never blocks.
-7. Commit the review and response files; they are the record. The user is not consulted during the loop unless a finding needs a decision only they can make.
+2. Verify each finding against the code or document before acting: open the code it cites and check whether the problem really occurs in this codebase. When a finding is unclear, ask rather than guess at the fix. Codex is usually right and occasionally wrong about context it did not have; both happen.
+3. Sort each finding (the owner's rule of 2026-11-22):
+   - real, and it can happen in the project's situation (who uses it, what can reach it; a project on rb-workflow writes this in `.claude/rb-workflow.md`): fix it, however small;
+   - real, but it cannot happen there, or a remark about tests, wording or notes: list it for the owner, do not fix it;
+   - wrong about the code: say what the code does.
+4. Write the response next to the review, under the review's own file name with `-response` before `.md` (`<stem>-round-1-response.md`), one line per finding: `fixed` (what you did), `listed` (why), or `not real` (what the code does). Rerun the tests that touch the fixes, then commit the fixes: in the `diff`, `commit` and `task` modes round 2 reads commits, so a fix left in the working tree is not seen. Only in `uncommitted` mode do the fixes stay uncommitted.
+5. When something was fixed, run round 2, for code with `-FixesOnly`: Codex checks only whether each fix resolves its finding. **Two rounds, never a third.** What round 2 still finds is sorted the same way and fixed once more or listed, and the owner is told which fixes nobody reviewed again. A plan or spec document gets one round.
+6. Commit the review and response files; they are the record. Tell the owner everything that was listed or refused, in plain words.
 
 ## Common mistakes
 
-- Reviewing without a spec or plan when one exists. Pass `-Spec` or `-Context` to the ad-hoc script; pass `-Plan` to the shared harness, which takes the spec from the config or `-Spec`. A reviewer without the requirements grades style.
-- Calling the shared harness in a repository without `.claude/rb-phase-workflow.json` for a commit, a range or the working tree. It has no such modes and exits 2; use the ad-hoc script.
+- Reviewing without the requirements when they exist. Pass `-Spec`, `-Context` or the task file. A reviewer without the requirements grades style.
 - Treating REVISE as a command. It is a list of claims to check.
-- Letting round 3 happen on a task during execution. Log the disagreement and move on.
-- Assuming one effort applies to every mode or re-check. Effort follows the defaults above, or the config's `codex` block for the shared harness, unless overridden.
+- Running a third round, or a second round as a fresh hunt. Round 2 checks the fixes.
+- Fixing a finding that cannot happen in the project's situation, or adding a test only to prove a review point. Both make the next review longer.
+- Leaving a real finding that can happen because it is small. It is fixed.
 - Forgetting that the diff is embedded in the prompt, so a `-Base` that is not the true start of the work reviews the wrong thing. Record the base sha before the work begins.

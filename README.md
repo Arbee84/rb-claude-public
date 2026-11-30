@@ -1,18 +1,19 @@
 # rb-claude-public
 
 My own Claude Code skills and workflows, published as a snapshot of the private repository I use
-every day. The main piece is `rb-phase-workflow`: a phase loop in which Claude and Codex plan, build
-and review a project together, each checking the other's work, with a fixed model and effort for
-every role so nothing silently runs on the most expensive model.
+every day. The main piece is `rb-workflow`: Claude builds a change, Codex reviews it, and the job
+ends. A review takes up to four rounds, and the size of the job decides how much process it gets, so a
+small fix takes minutes, not hours. Every role has a fixed model and effort, so nothing silently runs on
+the most expensive model.
 
 This is a personal setup shared as is, not a supported product. It is built for Windows and
-PowerShell, and paths in the docs come from my machine (`C:/Users/you/...`). Point your own Claude at
-it and let it adapt what you want to use.
+PowerShell. Point your own Claude at it and let it adapt what you want to use.
 
 ## What you need
 
-- Claude Code, with workflows available (the execution and review loops run as workflow scripts).
-- The Codex CLI, logged in (`codex login`). Every review gate and every cross-check runs through it.
+- Claude Code, with workflows available (a job of several tasks runs as a workflow script).
+- The Codex CLI, signed in (`codex login`). Every review runs through it. When Codex is down or out of
+  usage, rb-workflow carries on with Claude reviewers.
 - Windows PowerShell 5.1, Git, and Node.js on PATH.
 - Optional: bash (Git Bash on Windows) and python, for the agent model hook below.
 
@@ -22,13 +23,12 @@ it and let it adapt what you want to use.
 |---|---|---|
 | `skills/rb-*` | one folder per skill, each with its `SKILL.md` | `~/.claude/skills/rb-*` (junctions) |
 | `workflows/` | workflow scripts, launched by name | `~/.claude/workflows` (one junction) |
-| `docs/` | the plans, reviews and notes from building `rb-phase-workflow` with itself | not installed |
+| `agents/` | the `worker-<effort>` agent definitions that set a subagent's reasoning effort | `~/.claude/agents` (one junction) |
+| `docs/` | the paper trail of `rb-phase-workflow`, the runner before rb-workflow | not installed |
 
 Every skill and workflow carries the `rb-` prefix, so `/rb-` lists them together.
-`docs/` is worth a look even if you install nothing: it is the full paper trail (specs, plans, every
-Codex review round and how each finding was verified and fixed) of the loop running on itself.
 
-## Install
+## Installing
 
 ```
 git clone https://github.com/Arbee84/rb-claude-public.git %USERPROFILE%\Dev\rb-claude-public
@@ -36,54 +36,87 @@ cd %USERPROFILE%\Dev\rb-claude-public
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
 ```
 
-`install.ps1` links each skill folder into `~/.claude/skills` and the `workflows` folder into
-`~/.claude/workflows` as directory junctions (no administrator rights needed). `install.ps1 -Check`
-shows what is linked and what is missing without changing anything. It never replaces a real folder:
-if a skill with the same name already exists under `~/.claude/skills`, it stops and tells you.
+`install.ps1 -Check` shows what is linked and what is missing without changing anything. It never
+replaces a real folder: if a skill with the same name already exists as a plain folder under
+`~/.claude/skills`, move it out of the way first. Junctions need no administrator rights.
 
-It also adds a SessionStart hook to `~/.claude/settings.json` that pulls the clone (fast-forward
-only, errors ignored) at the start of every Claude Code session, so you get updates without a manual
-pull. Remove that hook from `settings.json` if you would rather update by hand.
+`install.ps1` also adds a SessionStart hook to `~/.claude/settings.json` that pulls this repository
+(fast-forward only, errors ignored) at the start of every Claude Code session. Remove that hook if you
+would rather pull by hand.
+
+Install the Codex CLI from npm; the copies bundled with the Codex app and the ChatGPT VS Code extension
+lag behind new models:
+
+```
+npm install -g @openai/codex
+codex login
+```
+
+A Codex model needs a CLI build that knows it. An older build fails with "The '<model>' model is not
+supported when using Codex with a ChatGPT account", which reads like an account problem but is a
+version one. So the Codex scripts keep no version table: each finds its CLI through the `codex-cli.ps1`
+beside it, which asks every CLI on the machine, PATH first, for its model catalog (`codex debug models`)
+and runs the first that lists the model and the effort. When none does, it stops with one line naming
+each CLI it checked and saying to run `npm install -g @openai/codex@latest`.
+
+Behind a corporate proxy that answers Codex's endpoint with a caution page of its own, a CLI cannot
+click the page's Continue, so the same script asks the endpoint once first. When a proxy page answers,
+it stops and Claude asks you before anything opens; on a yes it runs again with
+`RB_CODEX_PROXY_OPEN=1`, which opens the page in your browser and starts Codex once you have accepted
+it. `RB_CODEX_PROXY_CHECK_URL=off` skips the check.
 
 ## The skills
 
-- `rb-phase-workflow`: the phase loop for a project (plan with Codex, execute through the workflow,
-  whole-branch review, owner handoff). Its design is in `skills/rb-phase-workflow/DESIGN.md`.
-  To start a new project, open a fresh Claude Code session on Fable 5.1 at high effort in its
-  repository and type `/rb-phase-workflow`: first-time setup runs, then phase 0's brainstorm (also on
-  Fable 5.1 at high). Planning runs on Opus 5.5 at high, the execution launch and the phase close on
-  Opus 5.5 at medium; each step names the next one's model in the closing line it ends with.
-  After a skill update, a project's config migrates itself at its next session: new defaults are
-  taken, the owner's own values are kept, and the config is committed alone.
-- `rb-codex-review`: an ad-hoc Codex review of a diff, a commit, the working tree, a plan or a spec.
+- `rb-workflow`: the workflow for any project. Claude builds, Codex reviews, up to four rounds, sized to
+  the change. A Small job (one task) is done by the session itself; a Normal job (two to eight tasks)
+  runs through `workflows/rb-workflow.js`, which shows every step under /workflows; a Large job (a new
+  area, or money, data, security or a migration at its centre) first gets a one-page design you OK. A
+  review finding is fixed when it can happen in the project's own situation (three lines in the
+  project's `.claude/rb-workflow.md`, written with you on the first job) and listed for you otherwise.
+  One `job.md` per job under `docs/jobs/` is the memory, with git, so a new session picks up where the
+  last one stopped. "Stop after this task", "without Codex" and "Codex on" work in the middle of a job.
+  Before a merge a key check looks for keys, tokens and passwords in the branch.
+  `skills/rb-workflow/SKILL.md` is the whole procedure.
+- `rb-codex-review`: a Codex review of a diff, a commit, the working tree, a task, a plan or a spec.
+  rb-workflow runs every Codex review through its script.
+- `rb-codex-consult`: a second opinion from Codex on one question, with no plan, spec or diff. Claude
+  writes a brief (the question, its own position, what to read), Codex answers and says AGREE, PARTLY
+  or DISAGREE, and one record per round lands in `docs/consults/`.
 - `rb-commit`: bump the version, commit, push.
 - `rb-parallel-agents`: working in a repository while another session works in it too.
-- `rb-subagent-modelpicker`: which model and effort a spawned agent gets.
+- `rb-subagent-modelpicker`: which model and effort a spawned agent gets, and how to set them
+  (`model` on the Agent call, a `worker-<effort>` definition from `agents/` for the effort).
 
-If you have two Codex logins, `skills/rb-phase-workflow/scripts/codex-account.ps1` stores both and
-the review harness switches to the other one by itself when Codex reports a usage limit. With one
-login nothing switches: a usage limit stops the run, and you relaunch it after the window resets.
+## Who runs what in rb-workflow
 
-## Credits
+The model and effort of every step are in one file, `skills/rb-workflow/models.json`, for Claude and
+Codex both. Edit a line there and the next job uses it. A project can keep its own
+`.claude/rb-workflow-models.json`, whose lines win one by one.
 
-`docs/references/brainstorming/` and `skills/rb-phase-workflow/references/brainstorming/` are verbatim
-copies of the brainstorming skill from [superpowers](https://github.com/obra/superpowers) by Jesse
-Vincent, under its MIT license (the `LICENSE` file in each folder). Everything else is MIT, see `LICENSE`.
+| Step | Start value |
+|---|---|
+| The session that runs the job | Opus 5.5, high (you set it; the session says when it runs on another) |
+| Builder of a task | picked per task with the rules of rb-subagent-modelpicker, never below Opus 5.5 medium |
+| Fixer of review findings | Opus 5.5, medium |
+| Runner (only runs a command and reports) | Sonnet 5.5, low |
+| Task review, round 1 | Codex gpt-6.2-astra, high; with Codex off Opus 5.5, high |
+| Task review, later rounds (the fixes) | Codex gpt-6.2-astra, medium; with Codex off Opus 5.5, medium |
+| Plan review (Large jobs) | Codex gpt-6.2-astra, high; with Codex off Opus 5.5, high |
+| Whole-branch review, round 1 | Codex gpt-6.2-astra, max; with Codex off Fable 5.2, high |
+| Whole-branch review, later rounds (the fixes) | Codex gpt-6.2-astra, high; with Codex off Opus 5.5, high |
 
+`models.json` is the source of truth; this table is only where it started.
 
 ## The agent model hook
 
-A subagent spawned without a `model` inherits the session's model, so a Fable session turns every
-grep-and-summarize scout into a Fable agent. The `rb-subagent-modelpicker` skill says which model to
-pick, but a skill is only advice. The hook makes the choice mandatory: a `PreToolUse` hook on the
-`Agent` tool refuses any call that names no model, and the refusal tells Claude the rule (sonnet for
-digests, surveys and research; opus for verification and review-style reads; the session's own model
-only for judgement work such as a plan or owner-facing writing). Claude then picks one and retries.
-The Agent tool has no effort parameter, so the effort goes in the agent's prompt.
+A subagent spawned without a `model` inherits the session's model, so an expensive session turns every
+grep-and-summarize scout into an expensive agent. `rb-subagent-modelpicker` says which model to pick,
+but a skill is only advice. The hook makes the choice mandatory: a `PreToolUse` hook on the `Agent`
+tool refuses any call that names no model, and the refusal tells Claude the rule. Claude then picks one
+and retries.
 
 The hook lives in its own public repository, [Arbee84/claude-hooks](https://github.com/Arbee84/claude-hooks),
-as the plugin `agent-model-guard`, so it installs on any machine without this repository. In a
-Claude Code session, once per machine:
+as the plugin `agent-model-guard`. In a Claude Code session, once per machine:
 
 ```
 /plugin marketplace add Arbee84/claude-hooks
@@ -93,57 +126,10 @@ Claude Code session, once per machine:
 It needs bash (Git Bash on Windows) and any python on PATH. Without python it lets the call through
 with a warning instead of blocking every agent.
 
-## Who runs what in rb-phase-workflow (1.0.9)
+## rb-phase-workflow (retired)
 
-`opus` and `sonnet` are tiers: the project config's `models` block names the model behind each
-(Opus 5.5 and Sonnet 5 through the plain aliases by default). The Codex models and efforts come from
-the config's `codex` block; the values below are the template defaults. Codex gates on
-`gpt-6-astra` and implements on `gpt-6-sol`; where opus gates (flipped), both Codex tiers review.
-
-```
-+------------------------------------------+------------------+
-| Session (you start it)                   | Model            |
-+------------------------------------------+------------------+
-| Phase 0: first-time setup and brainstorm | Fable 5.1, high  |
-| Planning sessions (spec, plan)           | Opus 5.5, high   |
-| Execution launch and phase close         | Opus 5.5, medium |
-+------------------------------------------+------------------+
-
-+-----------------------------------+-------------------------+
-| Planning review loop (spec, plan) | Model                   |
-+-----------------------------------+-------------------------+
-| Gate, spec                        | Codex gpt-6-astra, high |
-| Gate, plan                        | Codex gpt-6-astra, high |
-| Verifier                          | opus, medium            |
-| Fixer                             | opus, medium            |
-| Gate runner, record               | sonnet, low             |
-+-----------------------------------+-------------------------+
-
-+-----------------------------------+---------------------------+-------------------------------------+
-| Execution, per task               | Normal (Claude builds)    | Flipped (Codex builds)              |
-+-----------------------------------+---------------------------+-------------------------------------+
-| Implementer, every task           | opus, medium              | Codex gpt-6-sol, medium             |
-| Implementer, risky (plan says so) | opus, high                | Codex gpt-6-sol, high               |
-| Fixer                             | the implementer's model   | the implementer's model             |
-| Spec-compliance reviewer          | opus, high                | Codex gpt-6-astra, high             |
-| Code-quality reviewer             | sonnet, high              | Codex gpt-6-sol, high               |
-| Gate                              | Codex gpt-6-astra, high   | opus, high                          |
-| Verifier                          | sonnet, high (opus if P1) | Codex gpt-6-sol, high (astra if P1) |
-| Scouts, profile check, record     | sonnet, low               | sonnet, low                         |
-+-----------------------------------+---------------------------+-------------------------------------+
-
-+-------------------------+--------------------------+---------------------------+
-| Execution, whole branch | Normal (Claude builds)   | Flipped (Codex builds)    |
-+-------------------------+--------------------------+---------------------------+
-| Seam map                | opus, medium             | Codex gpt-6-astra, medium |
-| Gate, round 1           | Codex gpt-6-astra, xhigh | opus, high                |
-| Gate, round 2           | Codex gpt-6-astra, high  | opus, high                |
-| Verifier                | opus, high               | Codex gpt-6-astra, high   |
-| Fixer                   | opus, medium             | Codex gpt-6-sol, medium   |
-| Disagreements           | opus, medium             | opus, medium              |
-+-------------------------+--------------------------+---------------------------+
-```
-
-Two rules shape the columns. A reviewer inside the gate's scope never runs on the gate's own model,
-and every gate finding is verified by the other vendor: in the normal assignment Codex gates and
-Claude verifies, in the flipped one opus gates and Codex verifies.
+The first public release of this repository (2026-09-25) carried `rb-phase-workflow`, a phase loop of
+about 18,000 lines: two workflow programs, twelve scripts and 7,000 lines of tests. rb-workflow replaced
+it on 2026-11-22, after a timed trial in which the same two-task job took 33 minutes against 2 hours 23
+minutes. Its code stays in this repository's history (commit `d24ad9f`), and `docs/` keeps its plans,
+reviews and notes.
